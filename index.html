@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Grammar Dungeon Adventure</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Quicksand:wght@400;700&display=swap');
+
+        :root {
+            --dungeon-dark: #1a1a2e;
+            --dungeon-accent: #e94560;
+            --success-green: #2ecc71;
+        }
+
+        body {
+            font-family: 'Quicksand', sans-serif;
+            background-color: var(--dungeon-dark);
+            color: white;
+            overflow-x: hidden;
+        }
+
+        .retro-font {
+            font-family: 'Press Start 2P', cursive;
+            font-size: 0.8rem;
+        }
+
+        .dungeon-card {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border: 2px solid rgba(255, 255, 255, 0.2);
+            transition: transform 0.3s ease;
+        }
+
+        .heart-beat {
+            animation: beat 0.8s infinite alternate;
+        }
+
+        @keyframes beat {
+            from { transform: scale(1); }
+            to { transform: scale(1.2); }
+        }
+
+        .fade-in {
+            animation: fadeIn 0.5s ease-in forwards;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .btn-choice {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            transition: all 0.2s ease;
+        }
+
+        .btn-choice:hover {
+            background: var(--dungeon-accent);
+            border-color: white;
+            transform: translateX(5px);
+        }
+
+        .badge-pop {
+            animation: pop 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        @keyframes pop {
+            0% { transform: scale(0); }
+            100% { transform: scale(1); }
+        }
+    </style>
+</head>
+<body class="min-h-screen flex items-center justify-center p-4">
+
+    <!-- Game Container -->
+    <div id="game-container" class="w-full max-w-lg">
+        
+        <!-- Status Bar -->
+        <div class="flex flex-col gap-4 mb-6">
+            <div class="flex justify-between items-center bg-black bg-opacity-50 p-4 rounded-xl border-b-4 border-red-900 shadow-xl">
+                <div class="flex items-center gap-2">
+                    <span class="retro-font text-red-500 heart-beat">❤️</span>
+                    <span id="lives-display" class="retro-font">3</span>
+                </div>
+                <div class="text-center">
+                    <p class="text-[10px] uppercase opacity-70 mb-1">Level</p>
+                    <p id="level-display" class="retro-font text-yellow-400">1</p>
+                </div>
+                <div class="flex items-center gap-2">
+                    <span class="retro-font text-blue-400">🏆</span>
+                    <span id="score-display" class="retro-font">0</span>
+                </div>
+            </div>
+
+            <!-- Badge Area -->
+            <div id="badge-container" class="flex gap-2 justify-center h-10">
+                <!-- Badges injected here -->
+            </div>
+        </div>
+
+        <!-- Adventure Screen -->
+        <div id="quest-screen" class="dungeon-card p-6 rounded-2xl shadow-2xl relative overflow-hidden">
+            <div id="scene-icon" class="text-6xl mb-4 text-center">🏰</div>
+            <div id="scene-desc" class="italic text-sm text-gray-300 mb-4 text-center">Starting the adventure...</div>
+            
+            <h2 id="question-text" class="text-xl font-bold mb-6 text-center leading-relaxed">
+                ...
+            </h2>
+
+            <div id="choices-container" class="space-y-3"></div>
+        </div>
+
+        <!-- Game Over Screen -->
+        <div id="game-over-screen" class="hidden text-center fade-in">
+            <h1 class="text-5xl font-bold text-red-600 mb-4 retro-font">GAME OVER</h1>
+            <p class="text-xl mb-6">The hero has fallen!</p>
+            <div class="bg-gray-800 p-6 rounded-xl mb-6 inline-block border-2 border-gray-700">
+                <p class="text-gray-400">Final Score:</p>
+                <p id="final-score" class="text-4xl font-bold text-yellow-400">0</p>
+            </div>
+            <br>
+            <button onclick="resetGame()" class="bg-red-600 hover:bg-red-700 text-white font-bold py-3 px-8 rounded-full transition-all transform hover:scale-110 shadow-lg">
+                TRY AGAIN ⚔️
+            </button>
+        </div>
+
+        <!-- Win Screen -->
+        <div id="win-screen" class="hidden text-center fade-in">
+            <h1 class="text-5xl font-bold text-yellow-400 mb-4 retro-font">VICTORY</h1>
+            <p class="text-xl mb-6">You have conquered the Dungeon!</p>
+            <div class="bg-gray-800 p-6 rounded-xl mb-6 inline-block border-2 border-yellow-600">
+                <p class="text-gray-400">Total Score:</p>
+                <p id="win-score" class="text-4xl font-bold text-yellow-400">0</p>
+            </div>
+            <br>
+            <button onclick="resetGame()" class="bg-yellow-600 hover:bg-yellow-700 text-white font-bold py-3 px-8 rounded-full transition-all transform hover:scale-110 shadow-lg">
+                PLAY AGAIN 🛡️
+            </button>
+        </div>
+    </div>
+
+    <!-- Feedback Modal -->
+    <div id="feedback-modal" class="fixed inset-0 hidden flex items-center justify-center z-50 p-6 bg-black bg-opacity-90">
+        <div id="modal-content" class="bg-white text-black p-8 rounded-3xl max-w-sm w-full text-center shadow-2xl border-8">
+            <div id="feedback-icon" class="text-7xl mb-4"></div>
+            <h3 id="feedback-title" class="text-3xl font-bold mb-2"></h3>
+            <p id="feedback-text" class="text-gray-600 mb-6 font-medium"></p>
+            <button id="modal-btn" onclick="closeFeedback()" class="w-full text-white font-bold py-4 rounded-2xl shadow-lg transition-all active:scale-95">
+                CONTINUE
+            </button>
+        </div>
+    </div>
+
+    <script>
+        let state = {
+            lives: 3,
+            score: 0,
+            level: 1,
+            consecutiveCorrect: 0,
+            badges: [],
+            currentQuestion: null,
+            askedIndices: []
+        };
+
+        const questions = [
+            { level: 1, icon: "🧟", scene: "A Zombie appeared!", q: "I _______ my teeth every morning.", options: ["brush", "brushes", "brushing", "brushed"], correct: 0, info: "For 'I', we use the base form 'brush' in the Simple Present Tense." },
+            { level: 2, icon: "🕷️", scene: "A giant spider descends!", q: "Look! The cat _______ on the roof.", options: ["sleeps", "is sleeping", "slept", "sleeping"], correct: 1, info: "'Look!' indicates an action happening now (Present Continuous)." },
+            { level: 3, icon: "🐉", scene: "A fire dragon blocks the path!", q: "We _______ to Japan last year.", options: ["go", "goes", "gone", "went"], correct: 3, info: "'Last year' indicates Past Tense, so we use 'went'." },
+            { level: 4, icon: "🧙", scene: "The dungeon wizard challenges you!", q: "He is the _______ student in class.", options: ["good", "better", "best", "goodest"], correct: 2, info: "Use 'best' for the highest level of comparison (Superlative)." },
+            { level: 5, icon: "💎", scene: "The treasure guardian awaits!", q: "She _______ her keys yesterday.", options: ["lose", "loses", "lost", "losing"], correct: 2, info: "'Yesterday' requires the Past Tense 'lost'." }
+        ];
+
+        function initGame() {
+            updateUI();
+            loadQuestion();
+        }
+
+        function updateUI() {
+            document.getElementById('lives-display').innerText = state.lives;
+            document.getElementById('score-display').innerText = state.score;
+            document.getElementById('level-display').innerText = state.level;
+            
+            const badgeArea = document.getElementById('badge-container');
+            badgeArea.innerHTML = '';
+            state.badges.forEach(b => {
+                const span = document.createElement('span');
+                span.className = "text-2xl badge-pop";
+                span.innerText = b;
+                badgeArea.appendChild(span);
+            });
+        }
+
+        function loadQuestion() {
+            if (state.level > questions.length) {
+                showWin();
+                return;
+            }
+
+            state.currentQuestion = questions[state.level - 1];
+            
+            const q = state.currentQuestion;
+            document.getElementById('scene-icon').innerText = q.icon;
+            document.getElementById('scene-desc').innerText = q.scene;
+            document.getElementById('question-text').innerText = q.q;
+
+            const container = document.getElementById('choices-container');
+            container.innerHTML = '';
+            q.options.forEach((opt, idx) => {
+                const btn = document.createElement('button');
+                btn.className = "btn-choice w-full text-left p-4 rounded-xl flex justify-between items-center group font-bold";
+                btn.innerHTML = `<span>\${opt}</span><span class="opacity-0 group-hover:opacity-100">⚔️</span>`;
+                btn.onclick = () => checkAnswer(idx);
+                container.appendChild(btn);
+            });
+        }
+
+        function checkAnswer(idx) {
+            const q = state.currentQuestion;
+            const modal = document.getElementById('feedback-modal');
+            const content = document.getElementById('modal-content');
+            const icon = document.getElementById('feedback-icon');
+            const title = document.getElementById('feedback-title');
+            const text = document.getElementById('feedback-text');
+            const btn = document.getElementById('modal-btn');
+
+            if (idx === q.correct) {
+                state.score += 10;
+                state.level += 1;
+                state.consecutiveCorrect += 1;
+                
+                // Badge Logic
+                if (state.consecutiveCorrect === 2 && !state.badges.includes('🥈')) {
+                    state.badges.push('🥈');
+                } else if (state.consecutiveCorrect === 3 && !state.badges.includes('🥇')) {
+                    state.badges.push('🥇');
+                }
+
+                icon.innerText = "✅";
+                title.innerText = "Great Job!";
+                title.className = "text-3xl font-bold mb-2 text-green-600";
+                text.innerText = "Your answer is correct! The hero grows stronger.";
+                content.className = "bg-white text-black p-8 rounded-3xl max-w-sm w-full text-center shadow-2xl border-8 border-green-500";
+                btn.className = "w-full bg-green-500 text-white font-bold py-4 rounded-2xl shadow-lg";
+            } else {
+                state.lives -= 1;
+                state.score = Math.max(0, state.score - 5);
+                state.consecutiveCorrect = 0;
+
+                icon.innerText = "❌";
+                title.innerText = "Oops!";
+                title.className = "text-3xl font-bold mb-2 text-red-600";
+                text.innerText = q.info;
+                content.className = "bg-white text-black p-8 rounded-3xl max-w-sm w-full text-center shadow-2xl border-8 border-red-500";
+                btn.className = "w-full bg-red-500 text-white font-bold py-4 rounded-2xl shadow-lg";
+            }
+
+            modal.classList.remove('hidden');
+            updateUI();
+        }
+
+        function closeFeedback() {
+            document.getElementById('feedback-modal').classList.add('hidden');
+            if (state.lives <= 0) {
+                endGame();
+            } else {
+                loadQuestion();
+            }
+        }
+
+        function endGame() {
+            document.getElementById('quest-screen').classList.add('hidden');
+            document.getElementById('game-over-screen').classList.remove('hidden');
+            document.getElementById('final-score').innerText = state.score;
+        }
+
+        function showWin() {
+            document.getElementById('quest-screen').classList.add('hidden');
+            document.getElementById('win-screen').classList.remove('hidden');
+            document.getElementById('win-score').innerText = state.score;
+        }
+
+        function resetGame() {
+            state = { lives: 3, score: 0, level: 1, consecutiveCorrect: 0, badges: [], currentQuestion: null, askedIndices: [] };
+            document.getElementById('quest-screen').classList.remove('hidden');
+            document.getElementById('game-over-screen').classList.add('hidden');
+            document.getElementById('win-screen').classList.add('hidden');
+            initGame();
+        }
+
+        window.onload = initGame;
+    </script>
+</body>
+</html>
